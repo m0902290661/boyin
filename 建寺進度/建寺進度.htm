@@ -7,6 +7,9 @@
     <title>建寺進度回報 - 菩因禪寺</title>
     <link rel="icon" href="logo.png" type="image/png">
     <link rel="stylesheet" href="index.css">
+    
+    <!-- 1. 引入 AOS 動畫 CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
 </head>
 
 <body>
@@ -24,14 +27,14 @@
 
     <main class="content-area">
         <section class="section container">
-            <h2 class="section-title">建寺進度全紀錄</h2>
-            <p class="subtitle text-center">見證一磚一瓦的願力，記錄歸零再出發的每一刻</p>
+            <h2 class="section-title" data-aos="fade-down">建寺進度全紀錄</h2>
+            <p class="subtitle text-center" data-aos="fade-up" data-aos-delay="100">見證一磚一瓦的願力，記錄歸零再出發的每一刻</p>
 
             <!-- 1. 年份快速導覽列 -->
-            <nav id="year-nav" class="year-nav"></nav>
+            <nav id="year-nav" class="year-nav" data-aos="fade-up" data-aos-delay="200"></nav>
 
             <!-- 2. 搜尋與日期篩選列 -->
-            <div class="search-filter-box">
+            <div class="search-filter-box" data-aos="fade-up" data-aos-delay="300">
                 <div class="filter-group">
                     <label for="search-keyword">關鍵字：</label>
                     <input type="text" id="search-keyword" placeholder="搜尋內文（如：灌漿、防水、鋼構）">
@@ -52,7 +55,7 @@
             <div id="history-timeline" class="history-timeline"></div>
 
             <!-- 4. 載入更多 / 底部狀態 -->
-            <div class="load-more-container text-center">
+            <div class="load-more-container text-center" data-aos="fade-up">
                 <button id="load-more-btn" class="btn-load-more">載入更多進度</button>
                 <p id="no-more-msg" class="no-more-msg" style="display: none;">已顯示全部進度紀錄</p>
             </div>
@@ -65,6 +68,18 @@
         </div>
     </footer>
 
+    <!-- 2. 引入 AOS 動畫 JS -->
+    <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+    <script>
+        // 初始化 AOS 動畫
+        document.addEventListener('DOMContentLoaded', function() {
+            AOS.init({
+                duration: 800,  // 動畫時間 0.8秒
+                once: true,     // 只執行一次
+                offset: 100     // 滾動距離發動點
+            });
+        });
+    </script>
     <script src="app.js"></script>
 </body>
 
