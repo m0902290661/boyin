@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>公告項目</title>
+    <!-- 設定此頁面所有連結預設讓最外層頂層視窗跳轉 -->
+    <base target="_top">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #ffffff;
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 24px;
+            border-bottom: 2px solid #4a5568;
+            padding-bottom: 8px;
+            color: #2d3748;
+        }
+
+        .news-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .news-card {
+            display: flex;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .news-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .news-img-wrapper {
+            width: 260px;
+            height: 180px;
+            flex-shrink: 0;
+            background-color: #cbd5e1;
+            overflow: hidden;
+        }
+
+        .news-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .news-img:hover {
+            transform: scale(1.05);
+        }
+
+        .news-content {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            flex: 1;
+        }
+
+        .news-header {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .news-date {
+            font-size: 13px;
+            color: #718096;
+        }
+
+        .news-title {
+            font-size: 19px;
+            color: #1a202c;
+            text-decoration: none;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        .news-title:hover {
+            color: #2b6cb0;
+        }
+
+        .news-desc {
+            font-size: 14px;
+            color: #4a5568;
+            line-height: 1.6;
+            margin-top: 4px;
+        }
+
+        .btn-more {
+            display: inline-block;
+            align-self: flex-start;
+            margin-top: 12px;
+            padding: 8px 16px;
+            background-color: #4a5568;
+            color: #ffffff;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+
+        .btn-more:hover {
+            background-color: #2b6cb0;
+        }
+
+        /* Lightbox 彈出大圖樣式 */
+        .lightbox {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.75);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .lightbox:target {
+            display: flex;
+        }
+
+        .close-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .lightbox-content {
+            position: relative;
+            max-width: 90%;
+            max-height: 90%;
+            z-index: 1001;
+        }
+
+        .lightbox-content img {
+            max-width: 100%;
+            max-height: 85vh;
+            border-radius: 6px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: -15px;
+            right: -15px;
+            width: 32px;
+            height: 32px;
+            background-color: #ffffff;
+            color: #333;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            text-decoration: none;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .loading, .error-msg {
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+        }
+
+        /* 行動裝置響應式調整 */
+        @media (max-width: 640px) {
+            .news-card {
+                flex-direction: column;
+            }
+
+            .news-img-wrapper {
+                width: 100%;
+                height: 200px;
+            }
+
+            .news-content {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2 class="page-title">公告項目</h2>
+        <div id="news-list" class="news-list">
+            <div class="loading">資料載入中...</div>
+        </div>
+    </div>
+
+    <!-- 存放動態產生的 Lightbox 大圖區域 -->
+    <div id="lightbox-container"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            fetch('data.json')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('無法讀取 data.json 檔案');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    const listContainer = document.getElementById('news-list');
+                    const lightboxContainer = document.getElementById('lightbox-container');
+                    
+                    listContainer.innerHTML = '';
+                    lightboxContainer.innerHTML = '';
+
+                    if (!Array.isArray(data) || data.length === 0) {
+                        listContainer.innerHTML = '<div class="loading">目前尚無公告內容</div>';
+                        return;
+                    }
+
+                    data.forEach((item, index) => {
+                        const card = document.createElement('div');
+                        card.className = 'news-card';
+
+                        const dateHtml = item.date ? `<span class="news-date">${item.date}</span>` : '';
+                        const descHtml = item.content ? `<p class="news-desc">${item.content}</p>` : '';
+
+                        // 判斷圖片觸發動作：使用 Lightbox 大圖 或 普通顯示
+                        let imgHtml = '';
+                        if (item.image) {
+                            if (item.useLightbox) {
+                                const lightboxId = `lightbox-img-${index}`;
+                                imgHtml = `
+                                    <div class="news-img-wrapper">
+                                        <a href="#${lightboxId}" target="_self">
+                                            <img src="${item.image}" alt="${item.title || '圖片'}" class="news-img">
+                                        </a>
+                                    </div>
+                                `;
+
+                                const lightbox = document.createElement('div');
+                                lightbox.id = lightboxId;
+                                lightbox.className = 'lightbox';
+                                lightbox.innerHTML = `
+                                    <a href="#" target="_self" class="close-overlay"></a>
+                                    <div class="lightbox-content">
+                                        <img src="${item.image}" alt="${item.title || '全圖'}">
+                                        <a href="#" target="_self" class="close-btn">&times;</a>
+                                    </div>
+                                `;
+                                lightboxContainer.appendChild(lightbox);
+                            } else {
+                                imgHtml = `
+                                    <div class="news-img-wrapper">
+                                        <img src="${item.image}" alt="${item.title || '圖片'}" class="news-img">
+                                    </div>
+                                `;
+                            }
+                        }
+
+                        // 外部按鈕跳轉：使用 target="_top" 打破 iframe
+                        const linkHtml = item.link ? `<a class="btn-more" href="${item.link}" target="_top">了解詳情</a>` : '';
+                        const titleLinkHtml = item.link ? `<a href="${item.link}" class="news-title" target="_top">${item.title || '無標題'}</a>` : `<span class="news-title">${item.title || '無標題'}</span>`;
+
+                        card.innerHTML = `
+                            ${imgHtml}
+                            <div class="news-content">
+                                <div class="news-header">
+                                    ${dateHtml}
+                                    ${titleLinkHtml}
+                                    ${descHtml}
+                                </div>
+                                ${linkHtml}
+                            </div>
+                        `;
+
+                        listContainer.appendChild(card);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error fetching data:', error);
+                    document.getElementById('news-list').innerHTML = `<div class="error-msg">載入失敗：${error.message}</div>`;
+                });
+        });
+    </script>
+</body>
+</html>

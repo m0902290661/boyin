@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>菩因文章</title>
+    <!-- 設定此頁面所有外部連結預設讓最外層頂層視窗跳轉 -->
+    <base target="_top">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #ffffff;
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 24px;
+            border-bottom: 2px solid #4a5568;
+            padding-bottom: 8px;
+            color: #2d3748;
+        }
+
+        /* 視圖切換控制 */
+        .view-section {
+            display: none;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        /* 1. 主選單（文章列表視圖） */
+        .article-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .article-card {
+            display: flex;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: box-shadow 0.2s;
+        }
+
+        .article-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .card-cover-wrapper {
+            width: 240px;
+            height: 160px;
+            flex-shrink: 0;
+            background-color: #cbd5e1;
+            overflow: hidden;
+        }
+
+        .card-cover {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-content {
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            flex: 1;
+        }
+
+        .card-header h3 {
+            font-size: 19px;
+            color: #1a202c;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .card-meta {
+            font-size: 13px;
+            color: #718096;
+            margin-bottom: 10px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .card-desc {
+            font-size: 14px;
+            color: #4a5568;
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .read-more {
+            align-self: flex-start;
+            margin-top: 12px;
+            font-size: 14px;
+            color: #2b6cb0;
+            font-weight: bold;
+        }
+
+        /* 2. 文章內文視圖 */
+        .btn-back {
+            display: inline-block;
+            padding: 8px 16px;
+            background-color: #4a5568;
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .btn-back:hover {
+            background-color: #2b6cb0;
+        }
+
+        .detail-header {
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+        }
+
+        .detail-title {
+            font-size: 26px;
+            color: #1a202c;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .detail-meta {
+            font-size: 14px;
+            color: #718096;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .detail-content {
+            font-size: 16px;
+            color: #2d3748;
+            line-height: 1.8;
+            white-space: pre-line;
+            margin-bottom: 30px;
+        }
+
+        /* 3. 多圖展示相簿網格 (Photo Gallery) */
+        .gallery-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 16px;
+            padding-top: 10px;
+            border-top: 1px dashed #e2e8f0;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .gallery-item {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            border-radius: 6px;
+            cursor: pointer;
+            background-color: #edf2f7;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* 4. 純 CSS Lightbox 放大圖片彈窗 */
+        .lightbox {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .lightbox:target {
+            display: flex;
+        }
+
+        .close-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .lightbox-content {
+            position: relative;
+            max-width: 90%;
+            max-height: 90%;
+            z-index: 1001;
+        }
+
+        .lightbox-content img {
+            max-width: 100%;
+            max-height: 85vh;
+            border-radius: 6px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: -15px;
+            right: -15px;
+            width: 32px;
+            height: 32px;
+            background-color: #ffffff;
+            color: #333;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            text-decoration: none;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .loading, .error-msg {
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+        }
+
+        @media (max-width: 640px) {
+            .article-card {
+                flex-direction: column;
+            }
+
+            .card-cover-wrapper {
+                width: 100%;
+                height: 180px;
+            }
+
+            .card-content {
+                padding: 16px;
+            }
+
+            .detail-title {
+                font-size: 22px;
+            }
+
+            .gallery-grid {
+                grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 視圖 1：主選單 / 文章列表 -->
+        <div id="list-view" class="view-section active">
+            <h2 class="page-title">菩因文章</h2>
+            <div id="article-list" class="article-list">
+                <div class="loading">文章載入中...</div>
+            </div>
+        </div>
+
+        <!-- 視圖 2：文章內文瀏覽 -->
+        <div id="detail-view" class="view-section">
+            <button class="btn-back" onclick="showListView()">&larr; 返回文章列表</button>
+            <article class="article-detail">
+                <div class="detail-header">
+                    <h1 id="detail-title" class="detail-title"></h1>
+                    <div class="detail-meta">
+                        <span id="detail-author"></span>
+                        <span id="detail-date"></span>
+                    </div>
+                </div>
+                <div id="detail-content" class="detail-content"></div>
+                
+                <!-- 多圖展示區域 -->
+                <div id="gallery-section" style="display: none;">
+                    <div class="gallery-title">相片集錦</div>
+                    <div id="gallery-grid" class="gallery-grid"></div>
+                </div>
+            </article>
+        </div>
+    </div>
+
+    <!-- 存放動態生成的 Lightbox 大圖區域 -->
+    <div id="lightbox-container"></div>
+
+    <script>
+        let articlesData = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetch('data.json')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('無法讀取 data.json 檔案');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    articlesData = data;
+                    renderArticleList(articlesData);
+                })
+                .catch(error => {
+                    console.error('Error fetching data:', error);
+                    document.getElementById('article-list').innerHTML = `<div class="error-msg">載入失敗：${error.message}</div>`;
+                });
+        });
+
+        // 1. 渲染文章主選單
+        function renderArticleList(articles) {
+            const listContainer = document.getElementById('article-list');
+            listContainer.innerHTML = '';
+
+            if (!Array.isArray(articles) || articles.length === 0) {
+                listContainer.innerHTML = '<div class="loading">目前尚無文章內容</div>';
+                return;
+            }
+
+            articles.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'article-card';
+                card.onclick = () => showDetailView(index);
+
+                // 取單圖或是多圖陣列的第 0 張作為封面圖
+                const coverImgSrc = item.image || (Array.isArray(item.images) && item.images.length > 0 ? item.images[0] : null);
+                const coverHtml = coverImgSrc ? `
+                    <div class="card-cover-wrapper">
+                        <img src="${coverImgSrc}" alt="${item.title || '文章圖片'}" class="card-cover">
+                    </div>
+                ` : '';
+
+                const authorHtml = item.author ? `<span>發布者：${item.author}</span>` : '';
+                const dateHtml = item.date ? `<span>發布時間：${item.date}</span>` : '';
+
+                card.innerHTML = `
+                    ${coverHtml}
+                    <div class="card-content">
+                        <div class="card-header">
+                            <h3>${item.title || '無標題'}</h3>
+                            <div class="card-meta">
+                                ${authorHtml}
+                                ${dateHtml}
+                            </div>
+                            <p class="card-desc">${item.content || ''}</p>
+                        </div>
+                        <span class="read-more">閱讀全文 &rarr;</span>
+                    </div>
+                `;
+
+                listContainer.appendChild(card);
+            });
+        }
+
+        // 2. 切換至內文與相簿視圖
+        function showDetailView(index) {
+            const item = articlesData[index];
+            if (!item) return;
+
+            document.getElementById('detail-title').textContent = item.title || '無標題';
+            document.getElementById('detail-author').textContent = item.author ? `發布者：${item.author}` : '';
+            document.getElementById('detail-date').textContent = item.date ? `發布時間：${item.date}` : '';
+            document.getElementById('detail-content').textContent = item.content || '';
+
+            // 處理多張圖片與 Lightbox
+            const gallerySection = document.getElementById('gallery-section');
+            const galleryGrid = document.getElementById('gallery-grid');
+            const lightboxContainer = document.getElementById('lightbox-container');
+
+            galleryGrid.innerHTML = '';
+            lightboxContainer.innerHTML = '';
+
+            // 整理圖片來源（相容單圖 image 與多圖 images 陣列）
+            let imageList = [];
+            if (Array.isArray(item.images) && item.images.length > 0) {
+                imageList = item.images;
+            } else if (item.image) {
+                imageList = [item.image];
+            }
+
+            if (imageList.length > 0) {
+                gallerySection.style.display = 'block';
+
+                imageList.forEach((imgUrl, imgIndex) => {
+                    const lightboxId = `article-img-${index}-${imgIndex}`;
+
+                    // 1. 建立縮圖
+                    const imgAnchor = document.createElement('a');
+                    imgAnchor.href = `#${lightboxId}`;
+                    imgAnchor.setAttribute('target', '_self');
+                    imgAnchor.innerHTML = `<img src="${imgUrl}" alt="照片 ${imgIndex + 1}" class="gallery-item">`;
+                    galleryGrid.appendChild(imgAnchor);
+
+                    // 2. 建立對應的大圖 Lightbox 彈窗
+                    const lightbox = document.createElement('div');
+                    lightbox.id = lightboxId;
+                    lightbox.className = 'lightbox';
+                    lightbox.innerHTML = `
+                        <a href="#gallery-section" target="_self" class="close-overlay"></a>
+                        <div class="lightbox-content">
+                            <img src="${imgUrl}" alt="照片全圖 ${imgIndex + 1}">
+                            <a href="#gallery-section" target="_self" class="close-btn">&times;</a>
+                        </div>
+                    `;
+                    lightboxContainer.appendChild(lightbox);
+                });
+            } else {
+                gallerySection.style.display = 'none';
+            }
+
+            document.getElementById('list-view').classList.remove('active');
+            document.getElementById('detail-view').classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        // 3. 切換回主選單
+        function showListView() {
+            document.getElementById('detail-view').classList.remove('active');
+            document.getElementById('list-view').classList.add('active');
+            window.scrollTo(0, 0);
+        }
+    </script>
+</body>
+</html>
